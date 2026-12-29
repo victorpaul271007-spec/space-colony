@@ -22,6 +22,10 @@ export class HudController {
       inspClose: document.getElementById('insp-close'),
       overlayMenu: document.getElementById('overlay-menu'),
       overlayPause: document.getElementById('overlay-pause'),
+      overlayWin: document.getElementById('overlay-win'),
+      winStats: document.getElementById('win-stats'),
+      btnNextLevel: document.getElementById('btn-next-level'),
+      btnWinRetry: document.getElementById('btn-win-retry'),
       overlayGameover: document.getElementById('overlay-gameover'),
       gameoverReason: document.getElementById('gameover-reason'),
       solCounter: document.getElementById('sol-counter'),
@@ -144,6 +148,15 @@ export class HudController {
 
     this.el.btnResume.addEventListener('click', () => this.callbacks.onTogglePause?.());
     this.el.btnMenu.addEventListener('click', () => this.stateManager.setPhase('menu'));
+    this.el.btnNextLevel?.addEventListener('click', () => {
+      const s = this.stateManager.state;
+      s.level = 2;
+      s.resources.minerals += 80;
+      s.resources.credits += 60;
+      this.stateManager.setPhase('playing');
+      this.toast('LEVEL 2 STARTED — Bonus +80 ORE / +60 CR!', 'info');
+    });
+    this.el.btnWinRetry?.addEventListener('click', () => this.callbacks.onReset?.());
     this.el.btnRestart.addEventListener('click', () => this.callbacks.onReset?.());
 
     this.el.btnSpeed1.addEventListener('click', () => this.stateManager.setSpeed(1));
@@ -193,13 +206,32 @@ export class HudController {
     const isPlaying = state.phase === 'playing';
     const isMenu = state.phase === 'menu';
     const isPaused = state.phase === 'paused';
+    const isWin = state.phase === 'win';
     const isGameover = state.phase === 'gameover';
 
     this.el.hudTop.classList.toggle('hidden', isMenu);
     this.el.hudBottom.classList.toggle('hidden', !isPlaying && !isPaused);
     this.el.overlayMenu.classList.toggle('hidden', !isMenu);
     this.el.overlayPause.classList.toggle('hidden', !isPaused);
+    this.el.overlayWin?.classList.toggle('hidden', !isWin);
     this.el.overlayGameover.classList.toggle('hidden', !isGameover);
+
+    if (isWin && this.el.winStats) {
+      const elapsed = Math.floor(state.sol * 25 - 25 + state.solTimer);
+      const mm = String(Math.floor(elapsed / 60)).padStart(2, '0');
+      const ss = String(elapsed % 60).padStart(2, '0');
+      const score =
+        state.buildings.length * 150 +
+        state.population * 100 +
+        Math.floor(state.resources.oxygen + state.resources.food + state.resources.power);
+      this.el.winStats.innerHTML = `
+        <div>SCORE: ${score}</div>
+        <div>SURVIVAL TIME: ${mm}:${ss}</div>
+        <div>MODULES BUILT: ${state.buildings.length}</div>
+        <div>POPULATION: ${state.population}/${state.populationCap}</div>
+        <div>RESERVES: ${Math.floor(state.resources.oxygen)} O₂ · ${Math.floor(state.resources.food)} BIO · ${Math.floor(state.resources.power)} PWR</div>
+      `;
+    }
     this.el.btnContinue.classList.toggle('hidden', !this.stateManager.hasSave());
     this.el.canvas.classList.toggle('placing', Boolean(state.buildMode));
 

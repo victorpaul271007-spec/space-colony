@@ -132,6 +132,18 @@ export class Simulation {
       }
     }
 
+    // Check Level 1 completion (win screen)
+    if (!state.level || state.level === 1) {
+      const hasOxy = state.buildings.some((b) => b.type === 'oxygen');
+      const hasBio = state.buildings.some((b) => b.type === 'biodome');
+      const hasHab = state.buildings.some((b) => b.type === 'habitat');
+      const solarCount = state.buildings.filter((b) => b.type === 'solar').length;
+      if (hasOxy && hasBio && hasHab && solarCount >= 2 && state.population >= 6) {
+        this.stateManager.setPhase('win');
+        return;
+      }
+    }
+
     // Check critical failure
     if (state.resources.oxygen <= 0) {
       state.gameoverReason = 'Oxygen reserves depleted across the outpost.';
