@@ -301,6 +301,7 @@ export class Simulation {
     }
 
     this.stateManager.selectBuilding(b.id);
+    b.pulseAt = performance.now() / 1000;
     this.onNotify?.(`${def.name}: ${label}`, 'info');
     return true;
   }

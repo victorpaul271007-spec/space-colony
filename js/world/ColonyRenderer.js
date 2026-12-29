@@ -532,6 +532,16 @@ export class ColonyRenderer {
       ctx.arc(0, 0, tile * 0.56, 0, Math.PI * 2);
       ctx.fill();
 
+      // Expanding holographic interact shockwave ring
+      if (b.pulseAt && timeSec - b.pulseAt < 0.7) {
+        const t = (timeSec - b.pulseAt) / 0.7;
+        ctx.strokeStyle = `rgba(52, 245, 168, ${(1 - t).toFixed(2)})`;
+        ctx.lineWidth = 3 * (1 - t);
+        ctx.beginPath();
+        ctx.arc(0, 0, tile * (0.28 + t * 0.55), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       // Selection ring
       if (isSelected) {
         ctx.strokeStyle = COLORS.emerald;

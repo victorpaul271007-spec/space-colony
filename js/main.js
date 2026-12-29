@@ -142,6 +142,22 @@ const input = new InputManager(canvas, {
       if (simulation.interactWithNearby()) {
         audio.playClick();
       }
+    } else if (state.phase === 'playing' && e.code === 'KeyT') {
+      const b = stateManager.getSelectedBuilding();
+      if (b) {
+        b.enabled = !b.enabled;
+        audio.playClick();
+        stateManager.emit();
+      }
+    } else if (state.phase === 'playing' && (e.code === 'Delete' || e.code === 'Backspace')) {
+      const b = stateManager.getSelectedBuilding();
+      if (b && BUILDING_TYPES[b.type].demolishable) {
+        const def = BUILDING_TYPES[b.type];
+        stateManager.removeBuilding(b.id);
+        stateManager.state.resources.minerals += Math.floor((def.cost.minerals || 0) * 0.5);
+        audio.playClick();
+        hud.toast(`${def.name} salvaged (+50% ORE).`, 'info');
+      }
     } else if (state.phase === 'playing' && e.key >= '1' && e.key <= '6') {
       const idx = Number(e.key) - 1;
       if (BUILDABLE_ORDER[idx]) {
