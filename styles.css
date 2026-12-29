@@ -396,6 +396,15 @@ body,
   opacity: 0.85;
 }
 
+.tutorial-win {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(56, 224, 255, 0.2);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--amber);
+}
+
 /* Inspector */
 #inspector-panel {
   top: 76px;

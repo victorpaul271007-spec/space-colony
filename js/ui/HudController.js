@@ -12,6 +12,7 @@ export class HudController {
       hudBottom: document.getElementById('hud-bottom'),
       tutorialPanel: document.getElementById('tutorial-panel'),
       tutorialList: document.getElementById('tutorial-list'),
+      tutorialWin: document.getElementById('tutorial-win'),
       buildDock: document.getElementById('build-dock'),
       inspector: document.getElementById('inspector-panel'),
       inspName: document.getElementById('insp-name'),
@@ -353,6 +354,12 @@ export class HudController {
             return `<li class="tutorial-item ${o.done ? 'done' : isNext ? 'active' : ''}">${prefix} ${o.label}</li>`;
           })
           .join('');
+
+        if (this.el.tutorialWin) {
+          this.el.tutorialWin.textContent = isLevel2
+            ? 'TO WIN: 10 Colonists + 8 Modules (Keep O₂ > 0)'
+            : 'TO WIN: Complete all 5 steps above (Keep O₂ > 0)';
+        }
       }
     }
 
