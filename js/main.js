@@ -138,6 +138,10 @@ const input = new InputManager(canvas, {
         e.preventDefault();
         stateManager.setPhase('playing');
       }
+    } else if (state.phase === 'playing' && e.code === 'KeyE') {
+      if (simulation.interactWithNearby()) {
+        audio.playClick();
+      }
     } else if (state.phase === 'playing' && e.key >= '1' && e.key <= '6') {
       const idx = Number(e.key) - 1;
       if (BUILDABLE_ORDER[idx]) {
@@ -149,17 +153,8 @@ const input = new InputManager(canvas, {
 
 const loop = new GameLoop({
   onUpdate: (dt) => {
-    // Keyboard camera panning
-    const pan = input.getPanVector();
-    if (pan.x !== 0 || pan.y !== 0) {
-      const cam = stateManager.state.camera;
-      const panSpeed = 380 / cam.zoom;
-      const worldW = WORLD_CONFIG.gridCols * WORLD_CONFIG.tileSize;
-      const worldH = WORLD_CONFIG.gridRows * WORLD_CONFIG.tileSize;
-      cam.x = clamp(cam.x + pan.x * panSpeed * dt, 0, worldW);
-      cam.y = clamp(cam.y + pan.y * panSpeed * dt, 0, worldH);
-    }
-    simulation.update(dt);
+    const moveInput = input.getPanVector();
+    simulation.update(dt, moveInput);
   },
   onRender: (_dt, timeSec) => {
     renderer.render(stateManager.state, timeSec);

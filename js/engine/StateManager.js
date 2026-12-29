@@ -42,6 +42,17 @@ export class StateManager {
         },
       ],
       drones: this.createInitialDrones(hubX, hubY, 4),
+      player: {
+        x: hubX,
+        y: hubY + 68,
+        vx: 0,
+        vy: 0,
+        radius: 14,
+        facing: 1,
+        animPhase: 0,
+        nearbyBuildingId: null,
+        interactCooldowns: {},
+      },
       particles: [],
       camera: {
         x: hubX,

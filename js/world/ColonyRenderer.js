@@ -68,7 +68,9 @@ export class ColonyRenderer {
     this.drawConduits(ctx, state, timeSec);
     this.drawBuildings(ctx, state, timeSec);
     this.drawDrones(ctx, state, timeSec);
+    this.drawPlayer(ctx, state, timeSec);
     this.drawParticles(ctx, state);
+    this.drawInteractPrompt(ctx, state, timeSec);
     this.drawHoverAndGhost(ctx, state, timeSec);
 
     ctx.restore();
@@ -658,6 +660,100 @@ export class ColonyRenderer {
       ctx.arc(d.x, d.y + hoverY, 2.2, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+
+  drawPlayer(ctx, state, timeSec) {
+    const p = state.player;
+    if (!p) return;
+
+    const bob = Math.sin(p.animPhase) * 2.1;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(0, 14, 11, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ambient suit halo
+    const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, 24);
+    halo.addColorStop(0, 'rgba(56, 224, 255, 0.28)');
+    halo.addColorStop(1, 'rgba(56, 224, 255, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, 24, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.scale(p.facing, 1);
+    ctx.translate(0, bob);
+
+    // Jetpack
+    ctx.fillStyle = '#1b3556';
+    ctx.strokeStyle = '#38e0ff';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(-12, -5, 7, 13, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    // Astronaut torso
+    ctx.fillStyle = '#e6f7ff';
+    ctx.strokeStyle = '#38e0ff';
+    ctx.beginPath();
+    ctx.roundRect(-6, -4, 13, 14, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Helmet & cyan reflective visor
+    ctx.fillStyle = '#f2fbff';
+    ctx.beginPath();
+    ctx.arc(1, -10, 8.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#0d4e78';
+    ctx.beginPath();
+    ctx.ellipse(4, -10, 5, 3.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = `rgba(120, 240, 255, ${0.7 + Math.sin(timeSec * 4) * 0.2})`;
+    ctx.beginPath();
+    ctx.ellipse(5, -11, 2.2, 1.2, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  drawInteractPrompt(ctx, state, timeSec) {
+    const p = state.player;
+    if (!p || !p.nearbyBuildingId || state.phase !== 'playing') return;
+    const b = state.buildings.find((item) => item.id === p.nearbyBuildingId);
+    if (!b) return;
+
+    const tile = WORLD_CONFIG.tileSize;
+    const bx = b.col * tile + tile / 2;
+    const by = b.row * tile - 14 + Math.sin(timeSec * 5) * 2.5;
+    const def = BUILDING_TYPES[b.type];
+    const cd = p.interactCooldowns[b.id] || 0;
+    const text = cd > 0 ? `${def.name} (${Math.ceil(cd)}s)` : `[E] ${def.name}`;
+
+    ctx.save();
+    ctx.font = '600 11px "Cascadia Code", Consolas, monospace';
+    const w = ctx.measureText(text).width + 18;
+    ctx.fillStyle = 'rgba(6, 18, 38, 0.9)';
+    ctx.strokeStyle = cd > 0 ? 'rgba(255, 190, 79, 0.7)' : 'rgba(52, 245, 168, 0.85)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(bx - w / 2, by - 12, w, 22, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = cd > 0 ? '#ffbe4f' : '#e6f7ff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, bx, by - 1);
+    ctx.restore();
   }
 
   drawParticles(ctx, state) {

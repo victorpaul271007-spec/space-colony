@@ -37,7 +37,7 @@ export class Simulation {
     state.populationCap = Math.max(0, popCap);
   }
 
-  update(dt) {
+  update(dt, moveInput = { x: 0, y: 0 }) {
     const state = this.stateManager.state;
     this.recalculateRates(state);
 
@@ -56,6 +56,8 @@ export class Simulation {
     this.updateDrones(state, dt);
 
     if (state.phase !== 'playing') return;
+
+    this.updatePlayer(state, dt, moveInput);
 
     const simDt = dt * state.speed;
 
@@ -100,6 +102,137 @@ export class Simulation {
       this.hudSyncAccum = 0;
       this.stateManager.emit();
     }
+  }
+
+  updatePlayer(state, dt, moveInput) {
+    const player = state.player;
+    if (!player) return;
+
+    // Normalize diagonal movement
+    let ix = moveInput.x;
+    let iy = moveInput.y;
+    const len = Math.hypot(ix, iy);
+    if (len > 0) {
+      ix /= len;
+      iy /= len;
+      if (ix !== 0) player.facing = ix > 0 ? 1 : -1;
+    }
+
+    const maxSpeed = 210;
+    const accel = 11;
+    player.vx += (ix * maxSpeed - player.vx) * Math.min(1, accel * dt);
+    player.vy += (iy * maxSpeed - player.vy) * Math.min(1, accel * dt);
+
+    const maxW = WORLD_CONFIG.gridCols * WORLD_CONFIG.tileSize - player.radius;
+    const maxH = WORLD_CONFIG.gridRows * WORLD_CONFIG.tileSize - player.radius;
+    player.x = Math.max(player.radius, Math.min(maxW, player.x + player.vx * dt));
+    player.y = Math.max(player.radius, Math.min(maxH, player.y + player.vy * dt));
+
+    const speed = Math.hypot(player.vx, player.vy);
+    player.animPhase += dt * (2 + speed * 0.045);
+
+    // Subtle jetpack thrust particle while moving fast
+    if (speed > 60 && Math.random() < 0.35) {
+      state.particles.push({
+        x: player.x - player.facing * 8,
+        y: player.y + 4,
+        vx: -player.vx * 0.25 + (Math.random() - 0.5) * 18,
+        vy: -player.vy * 0.25 + (Math.random() - 0.5) * 18,
+        life: 0.28,
+        maxLife: 0.28,
+        color: '#38e0ff',
+      });
+    }
+
+    // Smooth camera follow
+    state.camera.x += (player.x - state.camera.x) * Math.min(1, 5.5 * dt);
+    state.camera.y += (player.y - state.camera.y) * Math.min(1, 5.5 * dt);
+
+    // Tick interaction cooldowns
+    for (const key of Object.keys(player.interactCooldowns)) {
+      player.interactCooldowns[key] = Math.max(0, player.interactCooldowns[key] - dt);
+    }
+
+    // Detect nearest module within interaction range
+    const tile = WORLD_CONFIG.tileSize;
+    let nearest = null;
+    let bestDist = 78;
+    for (const b of state.buildings) {
+      const bx = b.col * tile + tile / 2;
+      const by = b.row * tile + tile / 2;
+      const d = Math.hypot(bx - player.x, by - player.y);
+      if (d < bestDist) {
+        bestDist = d;
+        nearest = b;
+      }
+    }
+    player.nearbyBuildingId = nearest ? nearest.id : null;
+  }
+
+  interactWithNearby() {
+    const state = this.stateManager.state;
+    const player = state.player;
+    if (!player || !player.nearbyBuildingId) return false;
+
+    const b = this.stateManager.getBuildingById(player.nearbyBuildingId);
+    if (!b) return false;
+    const def = BUILDING_TYPES[b.type];
+    const cd = player.interactCooldowns[b.id] || 0;
+
+    if (cd > 0) {
+      this.onNotify?.(`${def.name} recharging (${Math.ceil(cd)}s).`, 'warn');
+      return false;
+    }
+
+    // Trigger resource boost based on module type
+    player.interactCooldowns[b.id] = 4;
+    const tile = WORLD_CONFIG.tileSize;
+    const bx = b.col * tile + tile / 2;
+    const by = b.row * tile + tile / 2;
+
+    let label = '';
+    if (b.type === 'oxygen') {
+      state.resources.oxygen += 18;
+      label = '+18 O₂ harvested!';
+    } else if (b.type === 'biodome') {
+      state.resources.food += 16;
+      label = '+16 BIO gathered!';
+    } else if (b.type === 'solar') {
+      state.resources.power += 20;
+      label = '+20 PWR boosted!';
+    } else if (b.type === 'habitat') {
+      state.resources.credits += 15;
+      label = '+15 CR collected!';
+    } else if (b.type === 'mine') {
+      state.resources.minerals += 18;
+      label = '+18 ORE extracted!';
+    } else if (b.type === 'lab') {
+      state.resources.credits += 25;
+      label = '+25 CR data synced!';
+    } else {
+      state.resources.oxygen += 10;
+      state.resources.power += 10;
+      label = '+10 O₂ / +10 PWR synced!';
+    }
+
+    // Particle burst
+    for (let i = 0; i < 12; i++) {
+      const a = (Math.PI * 2 * i) / 12;
+      const spd = 28 + Math.random() * 44;
+      state.particles.push({
+        x: bx,
+        y: by,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        life: 0.5,
+        maxLife: 0.5,
+        color: def.color,
+      });
+    }
+
+    this.stateManager.selectBuilding(b.id);
+    this.onNotify?.(`${def.name}: ${label}`, 'info');
+    return true;
   }
 
   updateDrones(state, dt) {
