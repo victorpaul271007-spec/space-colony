@@ -315,19 +315,26 @@ export class HudController {
         const mm = String(Math.floor(elapsed / 60)).padStart(2, '0');
         const ss = String(elapsed % 60).padStart(2, '0');
 
+        const isLevel2 = (state.level || 1) >= 2;
         const hasOxy = state.buildings.some((b) => b.type === 'oxygen');
         const hasBio = state.buildings.some((b) => b.type === 'biodome');
         const hasHab = state.buildings.some((b) => b.type === 'habitat');
         const solarCount = state.buildings.filter((b) => b.type === 'solar').length;
         const popGoal = state.population >= 6;
 
-        const objectives = [
-          { label: 'Deploy O₂ Scrubber (Key 2)', done: hasOxy },
-          { label: 'Deploy Hydroponic Dome (Key 5)', done: hasBio },
-          { label: 'Deploy Hab Dome (Key 3)', done: hasHab },
-          { label: `Expand Solar Grid (${Math.min(solarCount, 2)}/2)`, done: solarCount >= 2 },
-          { label: `Reach 6 Colonists (${Math.min(state.population, 6)}/6)`, done: popGoal },
-        ];
+        const objectives = isLevel2
+          ? [
+              { label: `Reach 10 Colonists (${Math.min(state.population, 10)}/10)`, done: state.population >= 10 },
+              { label: `Build 8 Modules (${Math.min(state.buildings.length, 8)}/8)`, done: state.buildings.length >= 8 },
+              { label: 'Survive Storms & Repair Leaks [E]', done: false },
+            ]
+          : [
+              { label: 'Deploy O₂ Scrubber (Key 2)', done: hasOxy },
+              { label: 'Deploy Hydroponic Dome (Key 5)', done: hasBio },
+              { label: 'Deploy Hab Dome (Key 3)', done: hasHab },
+              { label: `Expand Solar Grid (${Math.min(solarCount, 2)}/2)`, done: solarCount >= 2 },
+              { label: `Reach 6 Colonists (${Math.min(state.population, 6)}/6)`, done: popGoal },
+            ];
 
         const doneCount = objectives.filter((o) => o.done).length;
         const headerBadge = this.el.tutorialPanel.querySelector('.tutorial-badge');
