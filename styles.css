@@ -378,6 +378,11 @@ body,
   gap: 6px;
 }
 
+.tutorial-item.active {
+  color: var(--cyan);
+  font-weight: 600;
+}
+
 .tutorial-item.done {
   color: var(--emerald);
   text-decoration: line-through;

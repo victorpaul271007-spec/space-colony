@@ -239,22 +239,40 @@ export class HudController {
       btn.classList.toggle('disabled', !canAfford(state.resources, def.cost));
     }
 
-    // Level 1 Tutorial Objectives
+    // Level 1 Tutorial Objectives (progressive sequence with live timer)
     if (this.el.tutorialPanel && this.el.tutorialList) {
       this.el.tutorialPanel.classList.toggle('hidden', !isPlaying);
       if (isPlaying) {
+        const elapsed = Math.floor(state.sol * 25 - 25 + state.solTimer);
+        const mm = String(Math.floor(elapsed / 60)).padStart(2, '0');
+        const ss = String(elapsed % 60).padStart(2, '0');
+
         const hasOxy = state.buildings.some((b) => b.type === 'oxygen');
         const hasBio = state.buildings.some((b) => b.type === 'biodome');
         const hasHab = state.buildings.some((b) => b.type === 'habitat');
-        const hasSolar2 = state.buildings.filter((b) => b.type === 'solar').length >= 2;
+        const solarCount = state.buildings.filter((b) => b.type === 'solar').length;
+        const popGoal = state.population >= 6;
+
         const objectives = [
-          { label: 'Build O₂ Scrubber (Key 2)', done: hasOxy },
-          { label: 'Build Hydroponic Dome (Key 5)', done: hasBio },
-          { label: 'Build Hab Dome (Key 3)', done: hasHab },
-          { label: 'Add 2nd Solar Array (Key 1)', done: hasSolar2 },
+          { label: 'Deploy O₂ Scrubber (Key 2)', done: hasOxy },
+          { label: 'Deploy Hydroponic Dome (Key 5)', done: hasBio },
+          { label: 'Deploy Hab Dome (Key 3)', done: hasHab },
+          { label: `Expand Solar Grid (${Math.min(solarCount, 2)}/2)`, done: solarCount >= 2 },
+          { label: `Reach 6 Colonists (${Math.min(state.population, 6)}/6)`, done: popGoal },
         ];
+
+        const doneCount = objectives.filter((o) => o.done).length;
+        const headerBadge = this.el.tutorialPanel.querySelector('.tutorial-badge');
+        if (headerBadge) {
+          headerBadge.textContent = doneCount === objectives.length ? 'COMPLETE' : `TIME ${mm}:${ss}`;
+        }
+
         this.el.tutorialList.innerHTML = objectives
-          .map((o) => `<li class="tutorial-item ${o.done ? 'done' : ''}">${o.done ? '✔' : '○'} ${o.label}</li>`)
+          .map((o, idx) => {
+            const isNext = !o.done && idx === objectives.findIndex((x) => !x.done);
+            const prefix = o.done ? '✔' : isNext ? '▶' : '○';
+            return `<li class="tutorial-item ${o.done ? 'done' : isNext ? 'active' : ''}">${prefix} ${o.label}</li>`;
+          })
           .join('');
       }
     }
