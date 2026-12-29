@@ -52,6 +52,8 @@ export class HudController {
       btnSave: document.getElementById('btn-save'),
       btnReset: document.getElementById('btn-reset'),
       btnStart: document.getElementById('btn-start'),
+      btnStartL2: document.getElementById('btn-start-l2'),
+      menuHighscore: document.getElementById('menu-highscore'),
       btnContinue: document.getElementById('btn-continue'),
       btnHowto: document.getElementById('btn-howto'),
       btnSettings: document.getElementById('btn-settings'),
@@ -103,6 +105,12 @@ export class HudController {
 
   bindEvents() {
     this.el.btnStart.addEventListener('click', () => this.callbacks.onStart?.());
+    this.el.btnStartL2?.addEventListener('click', () => {
+      this.callbacks.onStart?.();
+      this.stateManager.state.level = 2;
+      this.stateManager.emit();
+      this.toast('LEVEL 2: Advanced Frontier initiated!', 'info');
+    });
     this.el.btnContinue.addEventListener('click', () => this.callbacks.onContinue?.());
     this.el.btnHowto?.addEventListener('click', () => {
       this.callbacks.onSfxClick?.();
@@ -218,6 +226,12 @@ export class HudController {
     this.el.overlayWin?.classList.toggle('hidden', !isWin);
     this.el.overlayGameover.classList.toggle('hidden', !isGameover);
 
+    // High score display on menu
+    if (this.el.menuHighscore) {
+      const best = Number(localStorage.getItem('helios_highscore_v1') || 0);
+      this.el.menuHighscore.textContent = `HIGH SCORE: ${best}`;
+    }
+
     if (isWin && this.el.winStats) {
       const elapsed = Math.floor(state.sol * 25 - 25 + state.solTimer);
       const mm = String(Math.floor(elapsed / 60)).padStart(2, '0');
@@ -226,12 +240,24 @@ export class HudController {
         state.buildings.length * 150 +
         state.population * 100 +
         Math.floor(state.resources.oxygen + state.resources.food + state.resources.power);
+
+      const prevBest = Number(localStorage.getItem('helios_highscore_v1') || 0);
+      const best = Math.max(prevBest, score);
+      localStorage.setItem('helios_highscore_v1', String(best));
+
+      const isFinal = (state.level || 1) >= 2;
+      const winEyebrow = this.el.overlayWin?.querySelector('.eyebrow');
+      const winTitle = this.el.overlayWin?.querySelector('h2');
+      if (winEyebrow) winEyebrow.textContent = isFinal ? 'CAMPAIGN COMPLETE' : 'LEVEL 1 COMPLETE';
+      if (winTitle) winTitle.textContent = isFinal ? 'VICTORY — ALL SECTORS SECURED' : 'COLONY STABILIZED';
+      this.el.btnNextLevel?.classList.toggle('hidden', isFinal);
+
       this.el.winStats.innerHTML = `
-        <div>SCORE: ${score}</div>
+        <div>SCORE: ${score} ${score >= prevBest ? '(NEW BEST!)' : ''}</div>
+        <div>HIGH SCORE: ${best}</div>
         <div>SURVIVAL TIME: ${mm}:${ss}</div>
         <div>MODULES BUILT: ${state.buildings.length}</div>
         <div>POPULATION: ${state.population}/${state.populationCap}</div>
-        <div>RESERVES: ${Math.floor(state.resources.oxygen)} O₂ · ${Math.floor(state.resources.food)} BIO · ${Math.floor(state.resources.power)} PWR</div>
       `;
     }
     this.el.btnContinue.classList.toggle('hidden', !this.stateManager.hasSave());

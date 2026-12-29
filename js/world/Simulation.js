@@ -164,13 +164,18 @@ export class Simulation {
       }
     }
 
-    // Check Level 1 completion (win screen)
+    // Check Level 1 or Level 2 completion (win / final campaign completion)
     if (!state.level || state.level === 1) {
       const hasOxy = state.buildings.some((b) => b.type === 'oxygen');
       const hasBio = state.buildings.some((b) => b.type === 'biodome');
       const hasHab = state.buildings.some((b) => b.type === 'habitat');
       const solarCount = state.buildings.filter((b) => b.type === 'solar').length;
       if (hasOxy && hasBio && hasHab && solarCount >= 2 && state.population >= 6) {
+        this.stateManager.setPhase('win');
+        return;
+      }
+    } else if (state.level === 2) {
+      if (state.population >= 10 && state.buildings.length >= 8) {
         this.stateManager.setPhase('win');
         return;
       }
