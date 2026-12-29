@@ -12,12 +12,14 @@ export class Simulation {
     const rates = { power: 0, oxygen: 0, minerals: 0, food: 0, credits: 0 };
     let popCap = 0;
     let foodCap = 150;
+    let powerCap = 120;
 
     for (const b of state.buildings) {
       const def = BUILDING_TYPES[b.type];
       if (!def || !b.enabled) continue;
       popCap += def.populationCap || 0;
       if (b.type === 'biodome') foodCap += 80;
+      if (b.type === 'solar') powerCap += 80;
 
       // Malfunctioning oxygen generator halts O2 production and leaks O2
       if (b.type === 'oxygen' && b.malfunctioning) {
@@ -49,6 +51,7 @@ export class Simulation {
     state.rates = rates;
     state.populationCap = Math.max(0, popCap);
     state.foodCap = foodCap;
+    state.powerCap = powerCap;
   }
 
   update(dt, moveInput = { x: 0, y: 0 }) {
@@ -83,10 +86,23 @@ export class Simulation {
       this.onNotify?.(`SOL ${state.sol} begun — colony nominal.`, 'info');
     }
 
-    // Resource production & consumption (food clamped to storage cap)
+    // Resource production & consumption (food & power clamped to storage caps)
     for (const key of Object.keys(state.rates)) {
-      const maxVal = key === 'food' ? (state.foodCap || 150) : Infinity;
+      const maxVal = key === 'food'
+        ? (state.foodCap || 150)
+        : key === 'power'
+          ? (state.powerCap || 120)
+          : Infinity;
       state.resources[key] = Math.max(0, Math.min(maxVal, state.resources[key] + state.rates[key] * simDt));
+    }
+
+    // Temporary power failure (brownout) instead of instant blackout death
+    if (state.resources.power <= 0 && !state.brownout) {
+      state.brownout = true;
+      this.onNotify?.('POWER BROWNOUT: Batteries depleted! Boost Solar Array [E] to restore grid.', 'error');
+    } else if (state.brownout && state.resources.power >= 20) {
+      state.brownout = false;
+      this.onNotify?.('Power grid restored — all conduits back online.', 'info');
     }
 
     // Occasional oxygen generator malfunction (creates urgency & repair loop)

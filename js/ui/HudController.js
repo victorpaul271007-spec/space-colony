@@ -207,7 +207,7 @@ export class HudController {
 
     // Resources
     this.el.solCounter.textContent = `SOL ${state.sol}`;
-    this.el.resPower.textContent = Math.floor(state.resources.power);
+    this.el.resPower.textContent = `${Math.floor(state.resources.power)}/${state.powerCap || 120}`;
     this.el.resOxygen.textContent = Math.floor(state.resources.oxygen);
     this.el.resMinerals.textContent = Math.floor(state.resources.minerals);
     this.el.resFood.textContent = `${Math.floor(state.resources.food)}/${state.foodCap || 150}`;
@@ -221,7 +221,7 @@ export class HudController {
     this.updateRate(this.el.rateCredits, state.rates.credits);
 
     // Animated HUD bars
-    this.updateBar(this.el.barPower, state.resources.power, 200, true);
+    this.updateBar(this.el.barPower, state.resources.power, state.powerCap || 120, true);
     this.updateBar(this.el.barOxygen, state.resources.oxygen, 200, true);
     this.updateBar(this.el.barFood, state.resources.food, state.foodCap || 150, true);
     this.updateBar(this.el.barPop, state.population, Math.max(1, state.populationCap), false);

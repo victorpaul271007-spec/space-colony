@@ -488,7 +488,8 @@ export class ColonyRenderer {
       const bx = b.col * tile + tile / 2;
       const by = b.row * tile + tile / 2;
 
-      ctx.strokeStyle = b.enabled ? COLORS.conduit : 'rgba(127, 166, 196, 0.16)';
+      const active = b.enabled && !state.brownout;
+      ctx.strokeStyle = active ? COLORS.conduit : 'rgba(127, 166, 196, 0.16)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(hx, hy);
@@ -496,7 +497,7 @@ export class ColonyRenderer {
       ctx.stroke();
 
       // Animated energy pulse traveling along active conduit
-      if (b.enabled) {
+      if (active) {
         const t = (timeSec * 0.45 + b.col * 0.17 + b.row * 0.11) % 1;
         const px = hx + (bx - hx) * t;
         const py = hy + (by - hy) * t;
