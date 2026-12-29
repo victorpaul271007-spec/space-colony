@@ -104,6 +104,13 @@ body,
   border: 1px solid rgba(56, 224, 255, 0.35);
   border-radius: 6px;
   background: rgba(56, 224, 255, 0.08);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.score-badge {
+  color: var(--emerald);
+  border-color: rgba(52, 245, 168, 0.35);
+  background: rgba(52, 245, 168, 0.08);
 }
 
 .resources {

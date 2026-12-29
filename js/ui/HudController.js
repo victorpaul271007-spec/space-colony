@@ -28,7 +28,9 @@ export class HudController {
       btnWinRetry: document.getElementById('btn-win-retry'),
       overlayGameover: document.getElementById('overlay-gameover'),
       gameoverReason: document.getElementById('gameover-reason'),
+      levelCounter: document.getElementById('level-counter'),
       solCounter: document.getElementById('sol-counter'),
+      scoreCounter: document.getElementById('score-counter'),
       resPower: document.getElementById('res-power'),
       resOxygen: document.getElementById('res-oxygen'),
       resMinerals: document.getElementById('res-minerals'),
@@ -239,8 +241,16 @@ export class HudController {
       this.el.gameoverReason.textContent = state.gameoverReason;
     }
 
-    // Resources
+    // Resources, Level & Live Score
+    if (this.el.levelCounter) this.el.levelCounter.textContent = `LVL ${state.level || 1}`;
     this.el.solCounter.textContent = `SOL ${state.sol}`;
+    if (this.el.scoreCounter) {
+      const score =
+        state.buildings.length * 150 +
+        state.population * 100 +
+        Math.floor(state.resources.oxygen + state.resources.food + state.resources.power);
+      this.el.scoreCounter.textContent = `SCORE ${score}`;
+    }
     this.el.resPower.textContent = `${Math.floor(state.resources.power)}/${state.powerCap || 120}`;
     this.el.resOxygen.textContent = Math.floor(state.resources.oxygen);
     this.el.resMinerals.textContent = Math.floor(state.resources.minerals);
