@@ -10,6 +10,8 @@ export class HudController {
       canvas: document.getElementById('game-canvas'),
       hudTop: document.getElementById('hud-top'),
       hudBottom: document.getElementById('hud-bottom'),
+      tutorialPanel: document.getElementById('tutorial-panel'),
+      tutorialList: document.getElementById('tutorial-list'),
       buildDock: document.getElementById('build-dock'),
       inspector: document.getElementById('inspector-panel'),
       inspName: document.getElementById('insp-name'),
@@ -235,6 +237,26 @@ export class HudController {
       const def = BUILDING_TYPES[id];
       btn.classList.toggle('selected', state.buildMode === id);
       btn.classList.toggle('disabled', !canAfford(state.resources, def.cost));
+    }
+
+    // Level 1 Tutorial Objectives
+    if (this.el.tutorialPanel && this.el.tutorialList) {
+      this.el.tutorialPanel.classList.toggle('hidden', !isPlaying);
+      if (isPlaying) {
+        const hasOxy = state.buildings.some((b) => b.type === 'oxygen');
+        const hasBio = state.buildings.some((b) => b.type === 'biodome');
+        const hasHab = state.buildings.some((b) => b.type === 'habitat');
+        const hasSolar2 = state.buildings.filter((b) => b.type === 'solar').length >= 2;
+        const objectives = [
+          { label: 'Build O₂ Scrubber (Key 2)', done: hasOxy },
+          { label: 'Build Hydroponic Dome (Key 5)', done: hasBio },
+          { label: 'Build Hab Dome (Key 3)', done: hasHab },
+          { label: 'Add 2nd Solar Array (Key 1)', done: hasSolar2 },
+        ];
+        this.el.tutorialList.innerHTML = objectives
+          .map((o) => `<li class="tutorial-item ${o.done ? 'done' : ''}">${o.done ? '✔' : '○'} ${o.label}</li>`)
+          .join('');
+      }
     }
 
     // Inspector panel

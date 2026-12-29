@@ -330,6 +330,60 @@ body,
   letter-spacing: 0.04em;
 }
 
+/* Level 1 Tutorial Panel */
+#tutorial-panel {
+  top: 76px;
+  left: 12px;
+  width: 260px;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.tutorial-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.tutorial-badge {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #041022;
+  background: var(--cyan);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.tutorial-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-main);
+}
+
+.tutorial-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.74rem;
+  color: var(--text-dim);
+}
+
+.tutorial-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tutorial-item.done {
+  color: var(--emerald);
+  text-decoration: line-through;
+  opacity: 0.85;
+}
+
 /* Inspector */
 #inspector-panel {
   top: 76px;
