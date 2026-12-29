@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Helios Outpost — Space Colony</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas" aria-label="Space Colony Canvas"></canvas>
+
+    <!-- HUD: Top Resource Bar -->
+    <header id="hud-top" class="hud-panel hidden">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span class="brand-title">HELIOS OUTPOST</span>
+        <span id="sol-counter" class="sol-badge">SOL 1</span>
+      </div>
+
+      <div class="resources">
+        <div class="resource" data-res="power">
+          <span class="res-label">PWR</span>
+          <span id="res-power" class="res-value">0</span>
+          <span id="rate-power" class="res-rate">+0/s</span>
+        </div>
+        <div class="resource" data-res="oxygen">
+          <span class="res-label">O₂</span>
+          <span id="res-oxygen" class="res-value">0</span>
+          <span id="rate-oxygen" class="res-rate">+0/s</span>
+        </div>
+        <div class="resource" data-res="minerals">
+          <span class="res-label">ORE</span>
+          <span id="res-minerals" class="res-value">0</span>
+          <span id="rate-minerals" class="res-rate">+0/s</span>
+        </div>
+        <div class="resource" data-res="food">
+          <span class="res-label">BIO</span>
+          <span id="res-food" class="res-value">0</span>
+          <span id="rate-food" class="res-rate">+0/s</span>
+        </div>
+        <div class="resource" data-res="credits">
+          <span class="res-label">CR</span>
+          <span id="res-credits" class="res-value">0</span>
+          <span id="rate-credits" class="res-rate">+0/s</span>
+        </div>
+        <div class="resource pop-resource">
+          <span class="res-label">POP</span>
+          <span id="res-pop" class="res-value">0/0</span>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button id="btn-speed-1" class="ctrl-btn active" title="Normal Speed">1x</button>
+        <button id="btn-speed-2" class="ctrl-btn" title="Fast Speed">2x</button>
+        <button id="btn-pause" class="ctrl-btn" title="Pause (P / Space)">PAUSE</button>
+        <button id="btn-save" class="ctrl-btn" title="Save Colony">SAVE</button>
+        <button id="btn-reset" class="ctrl-btn danger" title="Reset Colony">RESET</button>
+      </div>
+    </header>
+
+    <!-- HUD: Toast Notifications -->
+    <div id="toast-container" aria-live="polite"></div>
+
+    <!-- HUD: Building Inspector -->
+    <aside id="inspector-panel" class="hud-panel hidden">
+      <div class="inspector-header">
+        <h3 id="insp-name">Module</h3>
+        <button id="insp-close" class="icon-btn" aria-label="Close">×</button>
+      </div>
+      <p id="insp-desc" class="insp-desc"></p>
+      <div id="insp-stats" class="insp-stats"></div>
+      <div class="insp-actions">
+        <button id="insp-toggle" class="action-btn">Toggle Power</button>
+        <button id="insp-demolish" class="action-btn danger">Demolish</button>
+      </div>
+    </aside>
+
+    <!-- HUD: Bottom Build Dock -->
+    <footer id="hud-bottom" class="hud-panel hidden">
+      <div id="build-dock" class="build-dock"></div>
+      <div class="dock-hint">
+        <span>Drag / WASD: Pan</span>
+        <span>Wheel: Zoom</span>
+        <span>1–6: Build</span>
+        <span>Esc: Cancel</span>
+        <span>Space: Pause</span>
+      </div>
+    </footer>
+
+    <!-- Overlay: Main Menu -->
+    <div id="overlay-menu" class="overlay">
+      <div class="overlay-card">
+        <div class="eyebrow">SECTOR 09 // ORBITAL FRONTIER</div>
+        <h1>HELIOS OUTPOST</h1>
+        <p class="subtitle">
+          Establish a self-sustaining deep-space colony. Balance solar power,
+          oxygen generation, ore extraction, and biodome agriculture as your
+          settlement grows beneath the alien horizon.
+        </p>
+        <div class="overlay-actions">
+          <button id="btn-start" class="primary-btn">LAUNCH COLONY</button>
+          <button id="btn-continue" class="secondary-btn hidden">RESUME SAVED OUTPOST</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay: Pause -->
+    <div id="overlay-pause" class="overlay hidden">
+      <div class="overlay-card compact">
+        <div class="eyebrow">SIMULATION SUSPENDED</div>
+        <h2>PAUSED</h2>
+        <div class="overlay-actions">
+          <button id="btn-resume" class="primary-btn">RESUME</button>
+          <button id="btn-menu" class="secondary-btn">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay: Game Over -->
+    <div id="overlay-gameover" class="overlay hidden">
+      <div class="overlay-card compact">
+        <div class="eyebrow danger-text">CRITICAL LIFE SUPPORT FAILURE</div>
+        <h2>COLONY LOST</h2>
+        <p id="gameover-reason" class="subtitle"></p>
+        <div class="overlay-actions">
+          <button id="btn-restart" class="primary-btn">REBUILD OUTPOST</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
