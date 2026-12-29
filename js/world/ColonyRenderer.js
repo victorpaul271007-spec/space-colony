@@ -76,6 +76,23 @@ export class ColonyRenderer {
     ctx.restore();
 
     this.drawSpaceWindowFrame(ctx, width, height);
+
+    // Critical low-oxygen red warning vignette
+    if (state.resources.oxygen < 45 && state.phase === 'playing') {
+      const intensity = (1 - state.resources.oxygen / 45) * (0.28 + Math.sin(timeSec * 6) * 0.1);
+      const vig = ctx.createRadialGradient(
+        width / 2,
+        height / 2,
+        Math.min(width, height) * 0.25,
+        width / 2,
+        height / 2,
+        Math.max(width, height) * 0.72
+      );
+      vig.addColorStop(0, 'rgba(255, 45, 85, 0)');
+      vig.addColorStop(1, `rgba(255, 45, 85, ${Math.max(0, intensity).toFixed(3)})`);
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, width, height);
+    }
   }
 
   drawMenuScene(ctx, width, height, timeSec) {
@@ -529,6 +546,15 @@ export class ColonyRenderer {
       ctx.globalAlpha = b.enabled ? 1 : 0.48;
       this.drawModuleShape(ctx, b.type, def.color, timeSec);
 
+      // Pulsing malfunction warning ring for broken O2 Scrubbers
+      if (b.malfunctioning) {
+        ctx.strokeStyle = Math.sin(timeSec * 10) > 0 ? '#ff5d7a' : '#ffbe4f';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, tile * 0.4 + Math.sin(timeSec * 8) * 3, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       ctx.restore();
     }
   }
@@ -736,7 +762,11 @@ export class ColonyRenderer {
     const by = b.row * tile - 14 + Math.sin(timeSec * 5) * 2.5;
     const def = BUILDING_TYPES[b.type];
     const cd = p.interactCooldowns[b.id] || 0;
-    const text = cd > 0 ? `${def.name} (${Math.ceil(cd)}s)` : `[E] ${def.name}`;
+    const text = b.malfunctioning
+      ? `[E] REPAIR ${def.name}`
+      : cd > 0
+        ? `${def.name} (${Math.ceil(cd)}s)`
+        : `[E] ${def.name}`;
 
     ctx.save();
     ctx.font = '600 11px "Cascadia Code", Consolas, monospace';

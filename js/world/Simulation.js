@@ -17,6 +17,17 @@ export class Simulation {
       if (!def || !b.enabled) continue;
       popCap += def.populationCap || 0;
 
+      // Malfunctioning oxygen generator halts O2 production and leaks O2
+      if (b.type === 'oxygen' && b.malfunctioning) {
+        rates.oxygen -= 2.5;
+        if (def.upkeep) {
+          for (const [k, v] of Object.entries(def.upkeep)) {
+            rates[k] -= v;
+          }
+        }
+        continue;
+      }
+
       if (def.production) {
         for (const [k, v] of Object.entries(def.production)) {
           rates[k] += v;
@@ -72,6 +83,16 @@ export class Simulation {
     // Resource production & consumption
     for (const key of Object.keys(state.rates)) {
       state.resources[key] = Math.max(0, state.resources[key] + state.rates[key] * simDt);
+    }
+
+    // Occasional oxygen generator malfunction (creates urgency & repair loop)
+    for (const b of state.buildings) {
+      if (b.type === 'oxygen' && b.enabled && !b.malfunctioning) {
+        if (Math.random() < 0.012 * simDt) {
+          b.malfunctioning = true;
+          this.onNotify?.('ALERT: O₂ Scrubber malfunctioning! Leak detected — press [E] nearby to repair.', 'error');
+        }
+      }
     }
 
     // Population growth when O2 and BIO are healthy
@@ -189,6 +210,28 @@ export class Simulation {
     const tile = WORLD_CONFIG.tileSize;
     const bx = b.col * tile + tile / 2;
     const by = b.row * tile + tile / 2;
+
+    // Repair malfunctioning oxygen generator first!
+    if (b.type === 'oxygen' && b.malfunctioning) {
+      b.malfunctioning = false;
+      player.interactCooldowns[b.id] = 2;
+      state.resources.oxygen += 12;
+      for (let i = 0; i < 16; i++) {
+        const a = (Math.PI * 2 * i) / 16;
+        state.particles.push({
+          x: bx,
+          y: by,
+          vx: Math.cos(a) * 55,
+          vy: Math.sin(a) * 55,
+          life: 0.5,
+          maxLife: 0.5,
+          color: '#34f5a8',
+        });
+      }
+      this.stateManager.selectBuilding(b.id);
+      this.onNotify?.('O₂ Scrubber repaired! Leak sealed (+12 O₂).', 'info');
+      return true;
+    }
 
     let label = '';
     if (b.type === 'oxygen') {
