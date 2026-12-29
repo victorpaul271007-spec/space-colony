@@ -6,16 +6,43 @@ export class ColonyRenderer {
     this.stars = this.generateStars(220);
     this.meteors = [];
     this.nextMeteorTime = 2;
+    this.satellites = this.generateSatellites(4);
+    this.ships = this.generateShips(4);
   }
 
   generateStars(count) {
-    return Array.from({ length: count }, () => ({
+    return Array.from({ length: count }, (_, i) => ({
       x: Math.random(),
       y: Math.random(),
       size: 0.6 + Math.random() * 2.0,
       alpha: 0.25 + Math.random() * 0.72,
       twinkleSpeed: 0.6 + Math.random() * 2.0,
       phase: Math.random() * Math.PI * 2,
+      // Parallax depth layer: 0.08 (far) to 0.35 (near)
+      depth: 0.08 + (i % 3) * 0.11,
+    }));
+  }
+
+  generateSatellites(count) {
+    return Array.from({ length: count }, (_, i) => ({
+      baseX: (i + 0.3) / count,
+      baseY: 0.14 + (i % 2) * 0.22 + Math.random() * 0.08,
+      speed: 0.008 + Math.random() * 0.01,
+      driftY: 10 + Math.random() * 14,
+      phase: i * 1.9,
+      scale: 0.7 + Math.random() * 0.45,
+      depth: 0.18 + (i % 2) * 0.12,
+    }));
+  }
+
+  generateShips(count) {
+    return Array.from({ length: count }, (_, i) => ({
+      dir: i % 2 === 0 ? 1 : -1,
+      progress: Math.random(),
+      yFrac: 0.18 + i * 0.18,
+      speed: 0.025 + Math.random() * 0.035,
+      scale: 0.6 + Math.random() * 0.5,
+      color: i % 2 === 0 ? '#38e0ff' : '#34f5a8',
     }));
   }
 
@@ -28,14 +55,16 @@ export class ColonyRenderer {
       return;
     }
 
-    this.drawBackdrop(ctx, width, height, timeSec);
+    this.drawBackdrop(ctx, width, height, timeSec, state.camera);
+    this.drawSatellites(ctx, width, height, timeSec, state.camera);
+    this.drawSpacecraft(ctx, width, height, timeSec);
 
     ctx.save();
     ctx.translate(width / 2, height / 2);
     ctx.scale(state.camera.zoom, state.camera.zoom);
     ctx.translate(-state.camera.x, -state.camera.y);
 
-    this.drawGrid(ctx);
+    this.drawGrid(ctx, timeSec);
     this.drawConduits(ctx, state, timeSec);
     this.drawBuildings(ctx, state, timeSec);
     this.drawDrones(ctx, state, timeSec);
@@ -43,6 +72,8 @@ export class ColonyRenderer {
     this.drawHoverAndGhost(ctx, state, timeSec);
 
     ctx.restore();
+
+    this.drawSpaceWindowFrame(ctx, width, height);
   }
 
   drawMenuScene(ctx, width, height, timeSec) {
@@ -243,46 +274,148 @@ export class ColonyRenderer {
     ctx.restore();
   }
 
-  drawBackdrop(ctx, width, height, timeSec) {
+  drawBackdrop(ctx, width, height, timeSec, camera = { x: 0, y: 0 }) {
     // Deep-space nebula gradient
     const bg = ctx.createLinearGradient(0, 0, 0, height);
     bg.addColorStop(0, COLORS.spaceTop);
-    bg.addColorStop(0.6, COLORS.spaceMid);
+    bg.addColorStop(0.58, COLORS.spaceMid);
     bg.addColorStop(1, COLORS.spaceHorizon);
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, width, height);
 
-    // Subtle alien planet rim on the horizon
-    const planetRadius = Math.max(width, height) * 0.95;
-    const planetX = width * 0.5;
-    const planetY = height + planetRadius * 0.78;
+    // Subtle alien planet rim on the horizon (with gentle parallax)
+    const parallaxX = (camera.x - 640) * -0.04;
+    const parallaxY = (camera.y - 430) * -0.03;
+    const planetRadius = Math.max(width, height) * 0.92;
+    const planetX = width * 0.5 + parallaxX;
+    const planetY = height + planetRadius * 0.77 + parallaxY;
     const rim = ctx.createRadialGradient(
       planetX,
       planetY,
-      planetRadius * 0.92,
+      planetRadius * 0.91,
       planetX,
       planetY,
-      planetRadius * 1.05
+      planetRadius * 1.07
     );
-    rim.addColorStop(0, 'rgba(18, 48, 86, 0.4)');
-    rim.addColorStop(0.5, COLORS.planetGlow);
+    rim.addColorStop(0, 'rgba(18, 48, 86, 0.45)');
+    rim.addColorStop(0.45, COLORS.planetGlow);
     rim.addColorStop(1, 'rgba(56, 224, 255, 0)');
     ctx.fillStyle = rim;
     ctx.beginPath();
-    ctx.arc(planetX, planetY, planetRadius * 1.05, 0, Math.PI * 2);
+    ctx.arc(planetX, planetY, planetRadius * 1.07, 0, Math.PI * 2);
     ctx.fill();
 
-    // Twinkling starfield
+    // Multi-layer parallax twinkling starfield
     for (const s of this.stars) {
       const twinkle = 0.65 + 0.35 * Math.sin(timeSec * s.twinkleSpeed + s.phase);
+      const sx = ((s.x * width - camera.x * s.depth) % width + width) % width;
+      const sy = ((s.y * height - camera.y * s.depth) % height + height) % height;
       ctx.fillStyle = `rgba(220, 245, 255, ${(s.alpha * twinkle).toFixed(3)})`;
       ctx.beginPath();
-      ctx.arc(s.x * width, s.y * height, s.size, 0, Math.PI * 2);
+      ctx.arc(sx, sy, s.size, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
-  drawGrid(ctx) {
+  drawSatellites(ctx, width, height, timeSec, camera) {
+    for (const sat of this.satellites) {
+      const x = (((sat.baseX + timeSec * sat.speed) % 1.2) - 0.1) * width - camera.x * sat.depth * 0.18;
+      const wrappedX = ((x % (width + 120)) + (width + 120)) % (width + 120) - 60;
+      const y = sat.baseY * height + Math.sin(timeSec * 0.7 + sat.phase) * sat.driftY;
+
+      ctx.save();
+      ctx.translate(wrappedX, y);
+      ctx.scale(sat.scale, sat.scale);
+      ctx.rotate(Math.sin(timeSec * 0.3 + sat.phase) * 0.15);
+
+      // Solar wings
+      ctx.fillStyle = '#18365e';
+      ctx.strokeStyle = 'rgba(56, 224, 255, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.fillRect(-20, -4, 14, 8);
+      ctx.strokeRect(-20, -4, 14, 8);
+      ctx.fillRect(6, -4, 14, 8);
+      ctx.strokeRect(6, -4, 14, 8);
+
+      // Core body & dish
+      ctx.fillStyle = '#c8e9ff';
+      ctx.fillRect(-5, -6, 10, 12);
+
+      // Blinking telemetry beacon
+      const blink = Math.sin(timeSec * 4 + sat.phase) > 0.3;
+      if (blink) {
+        ctx.fillStyle = '#38e0ff';
+        ctx.beginPath();
+        ctx.arc(0, -9, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  drawSpacecraft(ctx, width, height, timeSec) {
+    for (const ship of this.ships) {
+      const p = (ship.progress + timeSec * ship.speed) % 1.3 - 0.15;
+      const x = ship.dir === 1 ? p * width : (1 - p) * width;
+      const y = ship.yFrac * height + Math.sin(timeSec * 1.1 + ship.yFrac * 10) * 14;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(ship.dir * ship.scale, ship.scale);
+
+      // Thruster trail
+      const trail = ctx.createLinearGradient(-8, 0, -68, 0);
+      trail.addColorStop(0, ship.color);
+      trail.addColorStop(1, 'rgba(56, 224, 255, 0)');
+      ctx.fillStyle = trail;
+      ctx.beginPath();
+      ctx.moveTo(-8, -2.5);
+      ctx.lineTo(-68, -0.5);
+      ctx.lineTo(-68, 0.5);
+      ctx.lineTo(-8, 2.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sleek hull
+      ctx.fillStyle = '#d9f2ff';
+      ctx.beginPath();
+      ctx.moveTo(14, 0);
+      ctx.lineTo(-6, -6);
+      ctx.lineTo(-10, 0);
+      ctx.lineTo(-6, 6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  drawSpaceWindowFrame(ctx, width, height) {
+    // Subtle corner viewport struts creating an observatory/space-station window feel
+    ctx.save();
+    ctx.strokeStyle = 'rgba(56, 224, 255, 0.14)';
+    ctx.lineWidth = 2;
+    const m = 18;
+    const len = 36;
+
+    // Top-left, top-right, bottom-left, bottom-right brackets
+    const corners = [
+      [m, m, 1, 1],
+      [width - m, m, -1, 1],
+      [m, height - m, 1, -1],
+      [width - m, height - m, -1, -1],
+    ];
+    for (const [cx, cy, dx, dy] of corners) {
+      ctx.beginPath();
+      ctx.moveTo(cx + dx * len, cy);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx, cy + dy * len);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  drawGrid(ctx, timeSec = 0) {
     const { gridCols, gridRows, tileSize } = WORLD_CONFIG;
     const w = gridCols * tileSize;
     const h = gridRows * tileSize;
@@ -290,6 +423,14 @@ export class ColonyRenderer {
     // Platform base surface
     ctx.fillStyle = 'rgba(7, 16, 32, 0.62)';
     ctx.fillRect(0, 0, w, h);
+
+    // Space station perimeter deck windows (animated warm/cyan interior lights)
+    for (let c = 0; c < gridCols; c++) {
+      const lit = Math.sin(timeSec * 0.9 + c * 1.4) > -0.3;
+      ctx.fillStyle = lit ? 'rgba(56, 224, 255, 0.32)' : 'rgba(255, 190, 79, 0.18)';
+      ctx.fillRect(c * tileSize + 18, -7, tileSize - 36, 4);
+      ctx.fillRect(c * tileSize + 18, h + 3, tileSize - 36, 4);
+    }
 
     // Grid lines
     for (let c = 0; c <= gridCols; c++) {
@@ -310,7 +451,7 @@ export class ColonyRenderer {
     }
 
     // Glowing perimeter border
-    ctx.strokeStyle = 'rgba(56, 224, 255, 0.38)';
+    ctx.strokeStyle = 'rgba(56, 224, 255, 0.42)';
     ctx.lineWidth = 2;
     ctx.strokeRect(0, 0, w, h);
   }
