@@ -44,9 +44,10 @@ export class Simulation {
       }
     }
 
-    // Population consumes oxygen and bio-rations gently
+    // Population consumes oxygen, bio-rations, and life-support power (scales difficulty)
     rates.oxygen -= state.population * 0.25;
     rates.food -= state.population * 0.15;
+    rates.power -= state.population * 0.22;
 
     state.rates = rates;
     state.populationCap = Math.max(0, popCap);
@@ -115,13 +116,19 @@ export class Simulation {
       }
     }
 
-    // Population growth when O2 and BIO are healthy
-    if (state.population < state.populationCap && state.resources.oxygen > 20 && state.resources.food > 15) {
+    // Population growth when housing, O2, BIO, and power are healthy
+    if (
+      !state.brownout &&
+      state.population < state.populationCap &&
+      state.resources.oxygen > 25 &&
+      state.resources.food > 20
+    ) {
+      const growthInterval = state.resources.oxygen > 80 && state.resources.food > 60 ? 6 : 9;
       this.popGrowthAccum += simDt;
-      if (this.popGrowthAccum >= 8) {
+      if (this.popGrowthAccum >= growthInterval) {
         this.popGrowthAccum = 0;
         state.population += 1;
-        this.onNotify?.('New colonist shuttle arrived (+1 POP).', 'info');
+        this.onNotify?.(`New colonist arrived (${state.population}/${state.populationCap} POP) — life-support load increased.`, 'info');
       }
     }
 
