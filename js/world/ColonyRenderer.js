@@ -643,7 +643,7 @@ export class ColonyRenderer {
       ctx.arc(0, 3, 4.5 + Math.sin(timeSec * 6) * 0.8, 0, Math.PI * 2);
       ctx.fill();
     } else if (type === 'biodome') {
-      // Lush emerald hydroponic dome
+      // Lush emerald hydroponic dome with animated growing crop rows
       const bio = ctx.createRadialGradient(-4, -4, 2, 0, 0, 17);
       bio.addColorStop(0, '#a8ffdf');
       bio.addColorStop(0.55, '#19875e');
@@ -654,6 +654,15 @@ export class ColonyRenderer {
       ctx.fill();
       ctx.strokeStyle = color;
       ctx.stroke();
+
+      // Animated pulsing hydroponic crop rows
+      const growth = 0.65 + 0.35 * Math.sin(timeSec * 2.4);
+      ctx.fillStyle = `rgba(110, 255, 190, ${growth.toFixed(2)})`;
+      for (let row = -1; row <= 1; row++) {
+        ctx.beginPath();
+        ctx.roundRect(-10, row * 6 - 1.5, 20, 3, 2);
+        ctx.fill();
+      }
     } else if (type === 'lab') {
       // Diamond research spire
       ctx.fillStyle = '#261844';

@@ -11,11 +11,13 @@ export class Simulation {
   recalculateRates(state) {
     const rates = { power: 0, oxygen: 0, minerals: 0, food: 0, credits: 0 };
     let popCap = 0;
+    let foodCap = 150;
 
     for (const b of state.buildings) {
       const def = BUILDING_TYPES[b.type];
       if (!def || !b.enabled) continue;
       popCap += def.populationCap || 0;
+      if (b.type === 'biodome') foodCap += 80;
 
       // Malfunctioning oxygen generator halts O2 production and leaks O2
       if (b.type === 'oxygen' && b.malfunctioning) {
@@ -46,6 +48,7 @@ export class Simulation {
 
     state.rates = rates;
     state.populationCap = Math.max(0, popCap);
+    state.foodCap = foodCap;
   }
 
   update(dt, moveInput = { x: 0, y: 0 }) {
@@ -80,9 +83,10 @@ export class Simulation {
       this.onNotify?.(`SOL ${state.sol} begun — colony nominal.`, 'info');
     }
 
-    // Resource production & consumption
+    // Resource production & consumption (food clamped to storage cap)
     for (const key of Object.keys(state.rates)) {
-      state.resources[key] = Math.max(0, state.resources[key] + state.rates[key] * simDt);
+      const maxVal = key === 'food' ? (state.foodCap || 150) : Infinity;
+      state.resources[key] = Math.max(0, Math.min(maxVal, state.resources[key] + state.rates[key] * simDt));
     }
 
     // Occasional oxygen generator malfunction (creates urgency & repair loop)
