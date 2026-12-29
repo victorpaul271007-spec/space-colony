@@ -34,6 +34,10 @@ export class HudController {
       rateMinerals: document.getElementById('rate-minerals'),
       rateFood: document.getElementById('rate-food'),
       rateCredits: document.getElementById('rate-credits'),
+      barPower: document.getElementById('bar-power'),
+      barOxygen: document.getElementById('bar-oxygen'),
+      barFood: document.getElementById('bar-food'),
+      barPop: document.getElementById('bar-pop'),
       btnSpeed1: document.getElementById('btn-speed-1'),
       btnSpeed2: document.getElementById('btn-speed-2'),
       btnPause: document.getElementById('btn-pause'),
@@ -174,6 +178,15 @@ export class HudController {
     el.classList.toggle('negative', val < 0);
   }
 
+  updateBar(el, val, max, warnLow) {
+    if (!el) return;
+    const pct = Math.max(0, Math.min(100, (val / max) * 100));
+    el.style.width = `${pct.toFixed(1)}%`;
+    if (warnLow) {
+      el.classList.toggle('low', pct < 22);
+    }
+  }
+
   render(state) {
     const isPlaying = state.phase === 'playing';
     const isMenu = state.phase === 'menu';
@@ -206,6 +219,12 @@ export class HudController {
     this.updateRate(this.el.rateMinerals, state.rates.minerals);
     this.updateRate(this.el.rateFood, state.rates.food);
     this.updateRate(this.el.rateCredits, state.rates.credits);
+
+    // Animated HUD bars
+    this.updateBar(this.el.barPower, state.resources.power, 200, true);
+    this.updateBar(this.el.barOxygen, state.resources.oxygen, 200, true);
+    this.updateBar(this.el.barFood, state.resources.food, 200, true);
+    this.updateBar(this.el.barPop, state.population, Math.max(1, state.populationCap), false);
 
     // Speed & pause buttons
     this.el.btnSpeed1.classList.toggle('active', state.speed === 1);
