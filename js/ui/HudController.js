@@ -41,6 +41,20 @@ export class HudController {
       btnReset: document.getElementById('btn-reset'),
       btnStart: document.getElementById('btn-start'),
       btnContinue: document.getElementById('btn-continue'),
+      btnHowto: document.getElementById('btn-howto'),
+      btnSettings: document.getElementById('btn-settings'),
+      btnExit: document.getElementById('btn-exit'),
+      btnMusicToggle: document.getElementById('btn-music-toggle'),
+      musicLabel: document.getElementById('music-label'),
+      overlaySettings: document.getElementById('overlay-settings'),
+      overlayHowto: document.getElementById('overlay-howto'),
+      overlayExit: document.getElementById('overlay-exit'),
+      settingVolume: document.getElementById('setting-volume'),
+      settingMusic: document.getElementById('setting-music'),
+      settingSfx: document.getElementById('setting-sfx'),
+      btnSettingsClose: document.getElementById('btn-settings-close'),
+      btnHowtoClose: document.getElementById('btn-howto-close'),
+      btnExitReturn: document.getElementById('btn-exit-return'),
       btnResume: document.getElementById('btn-resume'),
       btnMenu: document.getElementById('btn-menu'),
       btnRestart: document.getElementById('btn-restart'),
@@ -78,6 +92,50 @@ export class HudController {
   bindEvents() {
     this.el.btnStart.addEventListener('click', () => this.callbacks.onStart?.());
     this.el.btnContinue.addEventListener('click', () => this.callbacks.onContinue?.());
+    this.el.btnHowto?.addEventListener('click', () => {
+      this.callbacks.onSfxClick?.();
+      this.el.overlayHowto?.classList.remove('hidden');
+    });
+    this.el.btnHowtoClose?.addEventListener('click', () => {
+      this.callbacks.onSfxClick?.();
+      this.el.overlayHowto?.classList.add('hidden');
+    });
+    this.el.btnSettings?.addEventListener('click', () => {
+      this.callbacks.onSfxClick?.();
+      this.el.overlaySettings?.classList.remove('hidden');
+    });
+    this.el.btnSettingsClose?.addEventListener('click', () => {
+      this.callbacks.onSfxClick?.();
+      this.el.overlaySettings?.classList.add('hidden');
+    });
+    this.el.btnExit?.addEventListener('click', () => {
+      this.callbacks.onSfxClick?.();
+      this.el.overlayExit?.classList.remove('hidden');
+    });
+    this.el.btnExitReturn?.addEventListener('click', () => {
+      this.callbacks.onSfxClick?.();
+      this.el.overlayExit?.classList.add('hidden');
+    });
+    this.el.btnMusicToggle?.addEventListener('click', () => {
+      const playing = this.callbacks.onToggleMusic?.();
+      this.setMusicUi(Boolean(playing));
+    });
+    this.el.settingVolume?.addEventListener('input', (e) => {
+      this.callbacks.onVolumeChange?.(Number(e.target.value) / 100);
+    });
+    this.el.settingMusic?.addEventListener('change', (e) => {
+      const playing = this.callbacks.onSetMusicEnabled?.(e.target.checked);
+      this.setMusicUi(Boolean(playing));
+    });
+    this.el.settingSfx?.addEventListener('change', (e) => {
+      this.callbacks.onSetSfxEnabled?.(e.target.checked);
+    });
+
+    // Subtle hover SFX on menu buttons
+    document.querySelectorAll('.glow-btn, .glow-soft, .glow-danger, .music-fab').forEach((btn) => {
+      btn.addEventListener('mouseenter', () => this.callbacks.onSfxHover?.());
+    });
+
     this.el.btnResume.addEventListener('click', () => this.callbacks.onTogglePause?.());
     this.el.btnMenu.addEventListener('click', () => this.stateManager.setPhase('menu'));
     this.el.btnRestart.addEventListener('click', () => this.callbacks.onReset?.());
@@ -91,6 +149,16 @@ export class HudController {
     this.el.inspClose.addEventListener('click', () => this.stateManager.selectBuilding(null));
     this.el.inspToggle.addEventListener('click', () => this.callbacks.onToggleSelected?.());
     this.el.inspDemolish.addEventListener('click', () => this.callbacks.onDemolishSelected?.());
+  }
+
+  setMusicUi(playing) {
+    this.el.btnMusicToggle?.classList.toggle('playing', playing);
+    if (this.el.musicLabel) {
+      this.el.musicLabel.textContent = playing ? 'MUSIC: ON' : 'MUSIC: OFF';
+    }
+    if (this.el.settingMusic) {
+      this.el.settingMusic.checked = playing;
+    }
   }
 
   toast(message, kind = 'info') {

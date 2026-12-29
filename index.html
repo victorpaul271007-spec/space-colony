@@ -89,18 +89,82 @@
     </footer>
 
     <!-- Overlay: Main Menu -->
-    <div id="overlay-menu" class="overlay">
-      <div class="overlay-card">
+    <div id="overlay-menu" class="overlay menu-overlay">
+      <button id="btn-music-toggle" class="music-fab" title="Toggle Menu Music">
+        <span class="music-dot"></span>
+        <span id="music-label">MUSIC: OFF</span>
+      </button>
+
+      <div class="overlay-card menu-card">
         <div class="eyebrow">SECTOR 09 // ORBITAL FRONTIER</div>
-        <h1>HELIOS OUTPOST</h1>
+        <h1 class="hero-title">HELIOS OUTPOST</h1>
         <p class="subtitle">
-          Establish a self-sustaining deep-space colony. Balance solar power,
-          oxygen generation, ore extraction, and biodome agriculture as your
-          settlement grows beneath the alien horizon.
+          Command a self-sustaining deep-space colony. Balance solar power,
+          oxygen generation, ore extraction, and biodome agriculture beneath
+          an alien ringed world.
         </p>
         <div class="overlay-actions">
-          <button id="btn-start" class="primary-btn">LAUNCH COLONY</button>
-          <button id="btn-continue" class="secondary-btn hidden">RESUME SAVED OUTPOST</button>
+          <button id="btn-start" class="primary-btn glow-btn">LAUNCH COLONY</button>
+          <button id="btn-continue" class="secondary-btn glow-soft hidden">RESUME SAVED OUTPOST</button>
+          <button id="btn-howto" class="secondary-btn glow-soft">HOW TO PLAY</button>
+          <button id="btn-settings" class="secondary-btn glow-soft">SETTINGS</button>
+          <button id="btn-exit" class="secondary-btn glow-danger">EXIT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay: Settings -->
+    <div id="overlay-settings" class="overlay hidden">
+      <div class="overlay-card compact">
+        <div class="eyebrow">SYSTEM CONFIGURATION</div>
+        <h2>SETTINGS</h2>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Music Volume</span>
+            <input id="setting-volume" type="range" min="0" max="100" value="35" />
+          </label>
+          <label class="setting-row">
+            <span>Ambient Menu Music</span>
+            <input id="setting-music" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>UI Sound Effects</span>
+            <input id="setting-sfx" type="checkbox" checked />
+          </label>
+        </div>
+        <div class="overlay-actions">
+          <button id="btn-settings-close" class="primary-btn glow-btn">SAVE &amp; CLOSE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay: How To Play -->
+    <div id="overlay-howto" class="overlay hidden">
+      <div class="overlay-card">
+        <div class="eyebrow">COLONY BRIEFING</div>
+        <h2>HOW TO PLAY</h2>
+        <div class="howto-grid">
+          <div class="howto-item"><strong>Build Modules:</strong> Click a card in the dock or press <code>1–6</code>, then click any open grid tile.</div>
+          <div class="howto-item"><strong>Manage Power &amp; O₂:</strong> Keep Solar Arrays and O₂ Scrubbers online so life support never hits zero.</div>
+          <div class="howto-item"><strong>Grow Population:</strong> Build Hab Domes and keep O₂ &amp; BIO reserves healthy to attract new colonists.</div>
+          <div class="howto-item"><strong>Navigate:</strong> Drag or use <code>WASD</code> / Arrows to pan, scroll wheel to zoom, <code>Space</code> to pause.</div>
+        </div>
+        <div class="overlay-actions">
+          <button id="btn-howto-close" class="primary-btn glow-btn">GOT IT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay: Exit -->
+    <div id="overlay-exit" class="overlay hidden">
+      <div class="overlay-card compact">
+        <div class="eyebrow">TRANSMISSION ENDED</div>
+        <h2>SAFE TRAVELS</h2>
+        <p class="subtitle">
+          Your browser tab can now be closed. Ready to return to Sector 09?
+        </p>
+        <div class="overlay-actions">
+          <button id="btn-exit-return" class="primary-btn glow-btn">RETURN TO MENU</button>
         </div>
       </div>
     </div>

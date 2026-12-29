@@ -1,4 +1,5 @@
 import { BUILDABLE_ORDER, BUILDING_TYPES, WORLD_CONFIG } from './config.js';
+import { AudioManager } from './engine/AudioManager.js';
 import { CanvasScaler } from './engine/CanvasScaler.js';
 import { GameLoop } from './engine/GameLoop.js';
 import { InputManager } from './engine/InputManager.js';
@@ -12,21 +13,30 @@ const canvas = document.getElementById('game-canvas');
 const scaler = new CanvasScaler(canvas);
 const stateManager = new StateManager();
 const renderer = new ColonyRenderer(scaler);
+const audio = new AudioManager();
 
 let hud;
 const simulation = new Simulation(stateManager, (msg, kind) => hud?.toast(msg, kind));
 
 hud = new HudController(stateManager, {
   onStart: () => {
+    audio.playClick();
     stateManager.reset();
     stateManager.setPhase('playing');
     hud.toast('Helios Outpost online. Place modules to expand.', 'info');
   },
   onContinue: () => {
+    audio.playClick();
     if (stateManager.load()) {
       hud.toast('Saved outpost restored.', 'info');
     }
   },
+  onToggleMusic: () => audio.toggleMusic(),
+  onVolumeChange: (v) => audio.setVolume(v),
+  onSetMusicEnabled: (enabled) => (enabled ? audio.startMusic() : (audio.stopMusic(), false)),
+  onSetSfxEnabled: (enabled) => audio.setSfxEnabled(enabled),
+  onSfxClick: () => audio.playClick(),
+  onSfxHover: () => audio.playHover(),
   onTogglePause: () => {
     const phase = stateManager.state.phase;
     if (phase === 'playing') stateManager.setPhase('paused');

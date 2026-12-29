@@ -3,16 +3,18 @@ import { BUILDING_TYPES, COLORS, WORLD_CONFIG } from '../config.js';
 export class ColonyRenderer {
   constructor(scaler) {
     this.scaler = scaler;
-    this.stars = this.generateStars(180);
+    this.stars = this.generateStars(220);
+    this.meteors = [];
+    this.nextMeteorTime = 2;
   }
 
   generateStars(count) {
     return Array.from({ length: count }, () => ({
       x: Math.random(),
       y: Math.random(),
-      size: 0.6 + Math.random() * 1.9,
-      alpha: 0.25 + Math.random() * 0.7,
-      twinkleSpeed: 0.6 + Math.random() * 1.8,
+      size: 0.6 + Math.random() * 2.0,
+      alpha: 0.25 + Math.random() * 0.72,
+      twinkleSpeed: 0.6 + Math.random() * 2.0,
       phase: Math.random() * Math.PI * 2,
     }));
   }
@@ -20,6 +22,11 @@ export class ColonyRenderer {
   render(state, timeSec) {
     const { ctx, width, height } = this.scaler;
     ctx.clearRect(0, 0, width, height);
+
+    if (state.phase === 'menu') {
+      this.drawMenuScene(ctx, width, height, timeSec);
+      return;
+    }
 
     this.drawBackdrop(ctx, width, height, timeSec);
 
@@ -34,6 +41,204 @@ export class ColonyRenderer {
     this.drawDrones(ctx, state, timeSec);
     this.drawParticles(ctx, state);
     this.drawHoverAndGhost(ctx, state, timeSec);
+
+    ctx.restore();
+  }
+
+  drawMenuScene(ctx, width, height, timeSec) {
+    // Deep-space gradient
+    const bg = ctx.createLinearGradient(0, 0, 0, height);
+    bg.addColorStop(0, '#02040a');
+    bg.addColorStop(0.55, '#071229');
+    bg.addColorStop(1, '#0d2342');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+
+    // Drifting nebula glows
+    const neb1 = ctx.createRadialGradient(
+      width * (0.25 + Math.sin(timeSec * 0.08) * 0.04),
+      height * 0.3,
+      20,
+      width * 0.25,
+      height * 0.3,
+      Math.max(width, height) * 0.48
+    );
+    neb1.addColorStop(0, 'rgba(56, 224, 255, 0.14)');
+    neb1.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = neb1;
+    ctx.fillRect(0, 0, width, height);
+
+    const neb2 = ctx.createRadialGradient(
+      width * (0.78 + Math.cos(timeSec * 0.06) * 0.03),
+      height * 0.25,
+      20,
+      width * 0.78,
+      height * 0.25,
+      Math.max(width, height) * 0.42
+    );
+    neb2.addColorStop(0, 'rgba(138, 92, 255, 0.14)');
+    neb2.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = neb2;
+    ctx.fillRect(0, 0, width, height);
+
+    // Twinkling stars
+    for (const s of this.stars) {
+      const twinkle = 0.6 + 0.4 * Math.sin(timeSec * s.twinkleSpeed + s.phase);
+      ctx.fillStyle = `rgba(225, 246, 255, ${(s.alpha * twinkle).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(s.x * width, s.y * height, s.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Occasional shooting stars
+    if (timeSec >= this.nextMeteorTime) {
+      this.nextMeteorTime = timeSec + 2.5 + Math.random() * 4.5;
+      this.meteors.push({
+        x: Math.random() * width * 0.85,
+        y: Math.random() * height * 0.45,
+        vx: 360 + Math.random() * 220,
+        vy: 120 + Math.random() * 90,
+        life: 0.75,
+        maxLife: 0.75,
+      });
+    }
+    for (let i = this.meteors.length - 1; i >= 0; i--) {
+      const m = this.meteors[i];
+      m.x += m.vx * 0.016;
+      m.y += m.vy * 0.016;
+      m.life -= 0.016;
+      const a = Math.max(0, m.life / m.maxLife);
+      const grad = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * 0.18, m.y - m.vy * 0.18);
+      grad.addColorStop(0, `rgba(200, 248, 255, ${a})`);
+      grad.addColorStop(1, 'rgba(56, 224, 255, 0)');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(m.x, m.y);
+      ctx.lineTo(m.x - m.vx * 0.18, m.y - m.vy * 0.18);
+      ctx.stroke();
+      if (m.life <= 0) this.meteors.splice(i, 1);
+    }
+
+    // Rotating alien planet with ring
+    const px = width * 0.76;
+    const py = height * 0.56;
+    const pr = Math.min(width, height) * 0.23;
+
+    // Back ring half
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(-0.28);
+    ctx.strokeStyle = 'rgba(56, 224, 255, 0.26)';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, pr * 1.65, pr * 0.34, 0, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Planet outer atmosphere glow
+    const atmo = ctx.createRadialGradient(px, py, pr * 0.86, px, py, pr * 1.28);
+    atmo.addColorStop(0, 'rgba(56, 224, 255, 0.36)');
+    atmo.addColorStop(0.5, 'rgba(56, 224, 255, 0.12)');
+    atmo.addColorStop(1, 'rgba(56, 224, 255, 0)');
+    ctx.fillStyle = atmo;
+    ctx.beginPath();
+    ctx.arc(px, py, pr * 1.28, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Planet sphere clipped with rotating cloud/surface bands
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(px, py, pr, 0, Math.PI * 2);
+    ctx.clip();
+
+    const pGrad = ctx.createRadialGradient(px - pr * 0.35, py - pr * 0.35, pr * 0.12, px, py, pr * 1.15);
+    pGrad.addColorStop(0, '#3bb8e8');
+    pGrad.addColorStop(0.45, '#124a78');
+    pGrad.addColorStop(1, '#051428');
+    ctx.fillStyle = pGrad;
+    ctx.fillRect(px - pr, py - pr, pr * 2, pr * 2);
+
+    // Scrolling surface bands simulating rotation
+    const offset = (timeSec * 18) % (pr * 2);
+    ctx.fillStyle = 'rgba(130, 240, 255, 0.14)';
+    for (let i = -2; i <= 3; i++) {
+      const bandY = py - pr * 0.72 + i * pr * 0.34;
+      const bandX = px - pr + ((offset + i * 55) % (pr * 2));
+      ctx.beginPath();
+      ctx.ellipse(bandX, bandY, pr * 0.65, pr * 0.08, -0.06, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Terminator shadow for 3D depth
+    const shadow = ctx.createRadialGradient(px - pr * 0.5, py - pr * 0.4, pr * 0.2, px, py, pr * 1.12);
+    shadow.addColorStop(0, 'rgba(0,0,0,0)');
+    shadow.addColorStop(0.65, 'rgba(2, 8, 20, 0.28)');
+    shadow.addColorStop(1, 'rgba(1, 4, 12, 0.88)');
+    ctx.fillStyle = shadow;
+    ctx.fillRect(px - pr, py - pr, pr * 2, pr * 2);
+    ctx.restore();
+
+    // Front ring half
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(-0.28);
+    ctx.strokeStyle = 'rgba(120, 238, 255, 0.42)';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, pr * 1.65, pr * 0.34, 0, 0, Math.PI);
+    ctx.stroke();
+    ctx.restore();
+
+    // Animated futuristic spaceship
+    const shipProgress = (timeSec * 0.07) % 1.35 - 0.18;
+    const sx = shipProgress * width;
+    const sy = height * 0.28 + Math.sin(timeSec * 0.9) * 26;
+    const angle = Math.cos(timeSec * 0.9) * 0.07;
+
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(angle);
+
+    // Thruster glow trail
+    const trail = ctx.createLinearGradient(-16, 0, -135, 0);
+    trail.addColorStop(0, 'rgba(56, 224, 255, 0.9)');
+    trail.addColorStop(0.4, 'rgba(52, 245, 168, 0.38)');
+    trail.addColorStop(1, 'rgba(56, 224, 255, 0)');
+    ctx.fillStyle = trail;
+    ctx.beginPath();
+    ctx.moveTo(-16, -4);
+    ctx.lineTo(-135, -1);
+    ctx.lineTo(-135, 1);
+    ctx.lineTo(-16, 4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Hull
+    ctx.fillStyle = '#d9f2ff';
+    ctx.strokeStyle = '#38e0ff';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(26, 0);
+    ctx.lineTo(-6, -11);
+    ctx.lineTo(-18, -5);
+    ctx.lineTo(-18, 5);
+    ctx.lineTo(-6, 11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Cockpit visor
+    ctx.fillStyle = '#0c2f52';
+    ctx.beginPath();
+    ctx.ellipse(6, 0, 7, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Engine core
+    ctx.fillStyle = '#38e0ff';
+    ctx.beginPath();
+    ctx.arc(-18, 0, 3.5 + Math.sin(timeSec * 18) * 0.8, 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.restore();
   }
