@@ -16,7 +16,10 @@ const renderer = new ColonyRenderer(scaler);
 const audio = new AudioManager();
 
 let hud;
-const simulation = new Simulation(stateManager, (msg, kind) => hud?.toast(msg, kind));
+const simulation = new Simulation(stateManager, (msg, kind) => {
+  hud?.toast(msg, kind);
+  if (kind === 'error' || kind === 'warn') audio.playAlert();
+});
 
 hud = new HudController(stateManager, {
   onStart: () => {
@@ -140,7 +143,7 @@ const input = new InputManager(canvas, {
       }
     } else if (state.phase === 'playing' && e.code === 'KeyE') {
       if (simulation.interactWithNearby()) {
-        audio.playClick();
+        audio.playCollect();
       }
     } else if (state.phase === 'playing' && e.code === 'KeyT') {
       const b = stateManager.getSelectedBuilding();
