@@ -127,9 +127,11 @@ export class Simulation {
         }
       }
     }
+    // Occasional Level 2+ unexpected system failure (oxygen scrubber leak or power surge)
     for (const b of state.buildings) {
+      const failChance = (state.level || 1) >= 2 ? 0.018 : 0.012;
       if (b.type === 'oxygen' && b.enabled && !b.malfunctioning) {
-        if (Math.random() < 0.012 * simDt) {
+        if (Math.random() < failChance * simDt) {
           b.malfunctioning = true;
           this.onNotify?.('ALERT: O₂ Scrubber malfunctioning! Leak detected — press [E] nearby to repair.', 'error');
         }
