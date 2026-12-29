@@ -127,6 +127,16 @@ export class Simulation {
         }
       }
     }
+    // Occasional fair space weather event (meteor shower warning)
+    if (!state.meteorCooldown) state.meteorCooldown = 35;
+    state.meteorCooldown -= simDt;
+    if (state.meteorCooldown <= 0) {
+      state.meteorCooldown = 45 + Math.random() * 25;
+      const loss = Math.min(state.resources.power, 12);
+      state.resources.power = Math.max(0, state.resources.power - loss);
+      this.onNotify?.(`METEOR WARNING: Deflector shields absorbed impact (-${Math.round(loss)} PWR).`, 'warn');
+    }
+
     // Occasional Level 2+ unexpected system failure (oxygen scrubber leak or power surge)
     for (const b of state.buildings) {
       const failChance = (state.level || 1) >= 2 ? 0.018 : 0.012;
