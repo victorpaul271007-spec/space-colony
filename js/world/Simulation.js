@@ -32,6 +32,12 @@ export class Simulation {
         continue;
       }
 
+      // Level 2 solar storm reduces solar array output
+      if (b.type === 'solar' && state.solarStorm) {
+        rates.power += (def.production?.power || 0) * 0.6;
+        continue;
+      }
+
       if (def.production) {
         for (const [k, v] of Object.entries(def.production)) {
           rates[k] += v;
@@ -44,10 +50,11 @@ export class Simulation {
       }
     }
 
-    // Population consumes oxygen, bio-rations, and life-support power (scales difficulty)
-    rates.oxygen -= state.population * 0.25;
-    rates.food -= state.population * 0.15;
-    rates.power -= state.population * 0.22;
+    // Population consumes oxygen, bio-rations, and life-support power (stricter in Level 2+)
+    const diffMult = (state.level || 1) >= 2 ? 1.25 : 1.0;
+    rates.oxygen -= state.population * 0.25 * diffMult;
+    rates.food -= state.population * 0.15 * diffMult;
+    rates.power -= state.population * 0.22 * diffMult;
 
     state.rates = rates;
     state.populationCap = Math.max(0, popCap);
@@ -106,7 +113,20 @@ export class Simulation {
       this.onNotify?.('Power grid restored — all conduits back online.', 'info');
     }
 
-    // Occasional oxygen generator malfunction (creates urgency & repair loop)
+    // Occasional Level 2+ environmental shift (solar storm)
+    if ((state.level || 1) >= 2) {
+      if (!state.solarStorm && Math.random() < 0.008 * simDt) {
+        state.solarStorm = true;
+        state.stormTimer = 14;
+        this.onNotify?.('ENVIRONMENTAL ALERT: Solar storm active — solar output reduced 40%!', 'warn');
+      } else if (state.solarStorm) {
+        state.stormTimer -= simDt;
+        if (state.stormTimer <= 0) {
+          state.solarStorm = false;
+          this.onNotify?.('Solar storm cleared — solar arrays back to 100%.', 'info');
+        }
+      }
+    }
     for (const b of state.buildings) {
       if (b.type === 'oxygen' && b.enabled && !b.malfunctioning) {
         if (Math.random() < 0.012 * simDt) {

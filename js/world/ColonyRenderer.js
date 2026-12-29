@@ -55,7 +55,7 @@ export class ColonyRenderer {
       return;
     }
 
-    this.drawBackdrop(ctx, width, height, timeSec, state.camera);
+    this.drawBackdrop(ctx, width, height, timeSec, state.camera, state.level || 1, Boolean(state.solarStorm));
     this.drawSatellites(ctx, width, height, timeSec, state.camera);
     this.drawSpacecraft(ctx, width, height, timeSec);
 
@@ -293,12 +293,18 @@ export class ColonyRenderer {
     ctx.restore();
   }
 
-  drawBackdrop(ctx, width, height, timeSec, camera = { x: 0, y: 0 }) {
-    // Deep-space nebula gradient
+  drawBackdrop(ctx, width, height, timeSec, camera = { x: 0, y: 0 }, level = 1, solarStorm = false) {
+    // Deep-space nebula gradient (shifts to violet/crimson frontier in Level 2+)
     const bg = ctx.createLinearGradient(0, 0, 0, height);
-    bg.addColorStop(0, COLORS.spaceTop);
-    bg.addColorStop(0.58, COLORS.spaceMid);
-    bg.addColorStop(1, COLORS.spaceHorizon);
+    if (level >= 2) {
+      bg.addColorStop(0, '#090414');
+      bg.addColorStop(0.58, solarStorm ? '#2b1218' : '#140b2c');
+      bg.addColorStop(1, solarStorm ? '#3e1a12' : '#1f1645');
+    } else {
+      bg.addColorStop(0, COLORS.spaceTop);
+      bg.addColorStop(0.58, COLORS.spaceMid);
+      bg.addColorStop(1, COLORS.spaceHorizon);
+    }
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, width, height);
 

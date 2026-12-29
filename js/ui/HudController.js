@@ -295,8 +295,12 @@ export class HudController {
 
         const doneCount = objectives.filter((o) => o.done).length;
         const headerBadge = this.el.tutorialPanel.querySelector('.tutorial-badge');
+        const headerTitle = this.el.tutorialPanel.querySelector('.tutorial-title');
         if (headerBadge) {
-          headerBadge.textContent = doneCount === objectives.length ? 'COMPLETE' : `TIME ${mm}:${ss}`;
+          headerBadge.textContent = (state.level || 1) >= 2 ? `LVL ${state.level}` : doneCount === objectives.length ? 'COMPLETE' : `TIME ${mm}:${ss}`;
+        }
+        if (headerTitle) {
+          headerTitle.textContent = (state.level || 1) >= 2 ? (state.solarStorm ? 'SOLAR STORM' : 'ADVANCED COLONY') : 'COLONY INITIALIZATION';
         }
 
         this.el.tutorialList.innerHTML = objectives
